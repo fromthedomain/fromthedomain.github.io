@@ -6,37 +6,115 @@
   // Site root, worked out from this script's own URL, so pages work at any depth.
   var root = document.currentScript.src.replace(/site\.js([?#].*)?$/, "");
 
-  // Language: the visitor's earlier choice, else the first of the browser's
-  // languages we support, else English.
+  // Language: the first of the browser's languages we support, else English.
   var supported = ["en", "fr"];
-  var lang = null;
-  try { lang = localStorage.getItem("lang"); } catch (e) {}
-  if (supported.indexOf(lang) === -1) {
-    lang = "en";
-    var langs = navigator.languages || [navigator.language || "en"];
-    for (var i = 0; i < langs.length; i++) {
-      var code = (langs[i] || "").slice(0, 2).toLowerCase();
-      if (supported.indexOf(code) !== -1) { lang = code; break; }
-    }
+  var lang = "en";
+  var langs = navigator.languages || [navigator.language || "en"];
+  for (var i = 0; i < langs.length; i++) {
+    var code = (langs[i] || "").slice(0, 2).toLowerCase();
+    if (supported.indexOf(code) !== -1) { lang = code; break; }
   }
+  document.documentElement.lang = lang;
+  var titleFr = document.querySelector("title").getAttribute("data-fr");
+  if (lang === "fr" && titleFr) document.title = titleFr;
 
-  var titleEl = document.querySelector("title");
-  var titles = { en: document.title, fr: titleEl.getAttribute("data-fr") || document.title };
-
-  function setLang(l) {
-    lang = l;
-    document.documentElement.lang = l;
-    document.title = titles[l];
-    var button = document.querySelector(".lang-switch");
-    if (button) button.setAttribute("aria-label", l === "fr" ? "Français – switch to English" : "English – passer en français");
+  // Section: the first folder of the page's path ("jeux", "logiciels"…), or
+  // "home". site.css picks the backdrop colour from it. A page can choose
+  // its own by setting data-section on <html>.
+  var html = document.documentElement;
+  var rel = location.href.indexOf(root) === 0 ? location.href.slice(root.length) : "";
+  rel = rel.replace(/[?#].*$/, "").replace(/(^|\/)index\.html$/, "$1");
+  if (!html.hasAttribute("data-section")) {
+    var seg = rel.split("/")[0];
+    html.setAttribute("data-section", !seg || seg === "index.html" ? "home" : seg);
   }
-  setLang(lang);
 
   function t(en, fr) {
     return '<span lang="en">' + en + '</span><span lang="fr">' + fr + '</span>';
   }
 
+  // ---------------------------------------------------------------------
+  // Backdrop: a coloured area behind the top of the page, made of soft,
+  // slowly drifting clouds of colour, ending on a wavy edge (see .backdrop
+  // in site.css). Same recipe on every page: the section gives the colours,
+  // the page path seeds the layout, so no two pages look exactly alike.
+  var TAU = Math.PI * 2;
+
+  // Small seeded random generator (mulberry32), seeded from the page path.
+  function random(seed) {
+    return function () {
+      seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return h;
+  }
+  function n(x) { return Math.round(x * 10) / 10; }
+
+  // Smooth curve through points (Catmull-Rom turned into cubic Béziers).
+  function curve(pts) {
+    var d = "M" + n(pts[0][0]) + "," + n(pts[0][1]);
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[Math.max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(i + 2, pts.length - 1)];
+      d += "C" + n(p1[0] + (p2[0] - p0[0]) / 6) + "," + n(p1[1] + (p2[1] - p0[1]) / 6) +
+        " " + n(p2[0] - (p3[0] - p1[0]) / 6) + "," + n(p2[1] - (p3[1] - p1[1]) / 6) +
+        " " + n(p2[0]) + "," + n(p2[1]);
+    }
+    return d;
+  }
+
+  function backdrop(el) {
+    var r = random(hash(rel || "home"));
+
+    // Clouds of colour, spread across the width, each with its own drift.
+    var markup = "";
+    for (var i = 0; i < 7; i++) {
+      var radii = [];
+      for (var k = 0; k < 8; k++) radii.push(Math.round(30 + r() * 40) + "%");
+      markup += '<div class="cloud c' + (i % 4 + 1) + '" style="' +
+        "left:" + n((i + r()) / 7 * 100) + "%;" +
+        "top:" + n(-10 + r() * 65) + "%;" +
+        "width:" + n(30 + r() * 30) + "%;" +
+        "border-radius:" + radii.slice(0, 4).join(" ") + " / " + radii.slice(4).join(" ") + ";" +
+        "--r:" + n(r() * 360) + "deg;" +
+        "--dx:" + n((r() - 0.5) * 18) + "vw;" +
+        "--dy:" + n((r() - 0.5) * 8) + "rem;" +
+        "animation-duration:" + n(35 + r() * 30) + "s;" +
+        "animation-delay:-" + n(r() * 40) + "s" +
+        '"></div>';
+    }
+    el.innerHTML = markup + '<div class="grain"></div>';
+
+    // Wavy bottom edge: the colour fills down to the first wave, and a faint
+    // echo of it reaches down to a second one.
+    function wave(base, amp) {
+      var pts = [], k1 = 0.004 + r() * 0.003, k2 = 0.009 + r() * 0.006, p1 = r() * TAU, p2 = r() * TAU;
+      for (var x = -100; x <= 1300; x += 100) {
+        pts.push([x, base + amp * Math.sin(x * k1 + p1) + amp * 0.4 * Math.sin(x * k2 + p2)]);
+      }
+      return curve(pts) + "V0H-100Z";
+    }
+    var mask = "url(\"data:image/svg+xml," + encodeURIComponent(
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 500' preserveAspectRatio='none'>" +
+      "<path fill='#fff' fill-opacity='.4' d='" + wave(420, 30) + "'/>" +
+      "<path fill='#fff' d='" + wave(340, 45) + "'/></svg>") + "\")";
+    el.style.webkitMaskImage = mask;
+    el.style.maskImage = mask;
+  }
+  // ---------------------------------------------------------------------
+
   function build() {
+    var bg = document.createElement("div");
+    bg.className = "backdrop";
+    bg.setAttribute("aria-hidden", "true");
+    backdrop(bg);
+    document.body.insertBefore(bg, document.body.firstChild);
+
     var header = document.createElement("header");
     header.className = "site-header";
     header.innerHTML =
@@ -60,19 +138,8 @@
           '</li>' +
           '<li><a href="' + root + 'design/">Design</a></li>' +
         '</ul></nav>' +
-      '</div>' +
-      '<button type="button" class="lang-switch">' +
-        '<span lang="en">🇺🇸</span>' +
-        '<span lang="fr">🇫🇷</span>' +
-      '</button>';
+      '</div>';
     document.body.insertBefore(header, document.body.firstChild);
-
-    header.querySelector(".lang-switch").addEventListener("click", function () {
-      var next = lang === "fr" ? "en" : "fr";
-      try { localStorage.setItem("lang", next); } catch (e) {}
-      setLang(next);
-    });
-    setLang(lang);
 
     var footer = document.createElement("footer");
     footer.className = "site-footer";

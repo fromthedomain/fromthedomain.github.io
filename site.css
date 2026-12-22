@@ -14,6 +14,78 @@
   }
 }
 
+/* Backdrop: the same recipe on every page, soft clouds of colour at the top,
+   ending on a wavy edge into the page background (built by site.js).
+   Each section has its own hue: --hue is an OKLCH hue angle, --chroma
+   scales colourfulness (0 = grey). */
+:root { --hue: 70; --chroma: 1; }                /* home: warm sand */
+[data-section="logiciels"] { --hue: 235; }       /* softwares: blue */
+[data-section="jeux"] { --hue: 145; }            /* games: green */
+[data-section="design"] { --hue: 350; }          /* design: rose */
+[data-section="mentions-legales"] { --chroma: 0.15; }
+
+:root {
+  --tint: oklch(0.94 calc(0.04 * var(--chroma)) var(--hue));
+  --cloud-1: oklch(0.80 calc(0.13 * var(--chroma)) var(--hue));
+  --cloud-2: oklch(0.86 calc(0.11 * var(--chroma)) calc(var(--hue) + 45));
+  --cloud-3: oklch(0.78 calc(0.12 * var(--chroma)) calc(var(--hue) - 40));
+  --cloud-4: oklch(0.98 calc(0.02 * var(--chroma)) calc(var(--hue) + 90));
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tint: oklch(0.21 calc(0.04 * var(--chroma)) var(--hue));
+    --cloud-1: oklch(0.42 calc(0.14 * var(--chroma)) var(--hue));
+    --cloud-2: oklch(0.36 calc(0.12 * var(--chroma)) calc(var(--hue) + 45));
+    --cloud-3: oklch(0.33 calc(0.13 * var(--chroma)) calc(var(--hue) - 40));
+    --cloud-4: oklch(0.55 calc(0.08 * var(--chroma)) calc(var(--hue) + 90));
+  }
+}
+.backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 32rem;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--tint);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.backdrop .cloud {
+  position: absolute;
+  aspect-ratio: 1 / 0.7;
+  opacity: 0.85;
+  filter: blur(clamp(40px, 6vw, 100px));
+  transform: translate(-50%, -50%) rotate(var(--r));
+  animation: drift 50s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.backdrop .c1 { background: var(--cloud-1); }
+.backdrop .c2 { background: var(--cloud-2); }
+.backdrop .c3 { background: var(--cloud-3); }
+.backdrop .c4 { background: var(--cloud-4); }
+@keyframes drift {
+  to {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+      rotate(calc(var(--r) + 40deg)) scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop .cloud { animation: none; }
+}
+/* Fine film grain over the colour. */
+.backdrop .grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 /* Bilingual text: only the language set on <html> is shown. */
 html[lang="en"] body [lang="fr"],
 html[lang="fr"] body [lang="en"] { display: none; }
@@ -38,8 +110,16 @@ a { color: inherit; }
   align-items: flex-start;
   gap: 1.25rem;
   padding: 0.5rem clamp(1rem, calc((100vw - 625px) / 2), 3rem);
-  border-bottom: 1px solid var(--line);
+  /* Always black, in light and dark mode alike. */
+  color-scheme: dark;
+  --fg: #fff;
+  --bg: #000;
+  --line: #333;
+  color: var(--fg);
+  background: var(--bg);
 }
+/* The logo file follows the system theme; in the black bar it is always white. */
+.site-header .logo { filter: brightness(0) invert(1); }
 .header-main {
   flex: 1;
   min-width: 0;
@@ -118,17 +198,3 @@ main { flex: 1; padding: 1rem clamp(1rem, 8vw, 6rem); }
 }
 .site-footer a { text-decoration: none; }
 .site-footer a:hover { color: var(--fg); }
-
-/* Language switch */
-.lang-switch {
-  /* Same height as the logo, so the flag stays level with the title
-     when the menu moves to a second line. */
-  height: 40px;
-  flex: none;
-  padding: 0 0.25rem;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 1.4rem;
-  line-height: 1;
-}
