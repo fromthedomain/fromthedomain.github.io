@@ -1,0 +1,134 @@
+:root {
+  color-scheme: light dark;
+  --fg: #000;
+  --bg: #fff;
+  --muted: #666;
+  --line: #ddd;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #fff;
+    --bg: #111;
+    --muted: #999;
+    --line: #333;
+  }
+}
+
+/* Bilingual text: only the language set on <html> is shown. */
+html[lang="en"] body [lang="fr"],
+html[lang="fr"] body [lang="en"] { display: none; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+a { color: inherit; }
+
+/* Header */
+/* Side margins shrink with the window, from 3rem down to 1rem. They reach
+   1rem at about the width where the header stops fitting on one line;
+   below that, the menu moves to a second line under the logo and title. */
+.site-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding: 0.5rem clamp(1rem, calc((100vw - 625px) / 2), 3rem);
+  border-bottom: 1px solid var(--line);
+}
+.header-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.75rem;
+  row-gap: 0.25rem;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+}
+.brand span { font-size: 1.25rem; font-weight: 600; white-space: nowrap; }
+.logo {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+/* Navigation */
+.site-nav > ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* Pull the menu left by its links' padding, so on its own line the first
+   item lines up with the logo. */
+.site-nav { margin-left: -0.5rem; }
+.site-nav ul { list-style: none; margin: 0; padding: 0; }
+.site-nav a {
+  display: block;
+  padding: 0.25rem 0.5rem;
+  text-decoration: none;
+  opacity: 0.7;
+}
+.site-nav a:hover { opacity: 1; }
+
+.menu { position: relative; }
+.menu > a::after {
+  content: "";
+  display: inline-block;
+  width: 0.3em;
+  height: 0.3em;
+  margin-left: 0.45em;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+  vertical-align: 0.25em;
+}
+.submenu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 10rem;
+  padding: 0.25rem 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  z-index: 10;
+}
+.submenu a { white-space: nowrap; }
+.menu:hover .submenu,
+.menu:focus-within .submenu { display: block; }
+
+/* Content */
+main { flex: 1; padding: 1rem clamp(1rem, 8vw, 6rem); }
+
+/* Footer */
+.site-footer {
+  padding: 0.75rem 2rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+}
+.site-footer a { text-decoration: none; }
+.site-footer a:hover { color: var(--fg); }
+
+/* Language switch */
+.lang-switch {
+  /* Same height as the logo, so the flag stays level with the title
+     when the menu moves to a second line. */
+  height: 40px;
+  flex: none;
+  padding: 0 0.25rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+}
