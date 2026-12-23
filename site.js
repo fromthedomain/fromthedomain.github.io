@@ -18,9 +18,9 @@
   var titleFr = document.querySelector("title").getAttribute("data-fr");
   if (lang === "fr" && titleFr) document.title = titleFr;
 
-  // Section: the first folder of the page's path ("jeux", "logiciels"…), or
+  // Section: the first folder of the page's path ("mentions-legales"…), or
   // "home". site.css picks the backdrop colour from it. A page can choose
-  // its own by setting data-section on <html>.
+  // its own by setting data-section on <html>, as app pages do.
   var html = document.documentElement;
   var rel = location.href.indexOf(root) === 0 ? location.href.slice(root.length) : "";
   rel = rel.replace(/[?#].*$/, "").replace(/(^|\/)index\.html$/, "$1");
@@ -45,6 +45,18 @@
     if (darkQuery.addEventListener) darkQuery.addEventListener("change", reloadIcon);
     else if (darkQuery.addListener) darkQuery.addListener(reloadIcon);
   }
+
+  // Menu: each app has its own page at app/<id>/. To add one, create
+  // app/<id>/index.html (with data-section="logiciels" or "jeux" on <html>,
+  // for its colours) and list it here.
+  var MENUS = [
+    { en: "Softwares", fr: "Logiciels", apps: [
+      { id: "6223", en: "Soon", fr: "Bientôt" }
+    ] },
+    { en: "Games", fr: "Jeux", apps: [
+      { id: "2365", en: "Soon", fr: "Bientôt" }
+    ] }
+  ];
 
   function t(en, fr) {
     return '<span lang="en">' + en + '</span><span lang="fr">' + fr + '</span>';
@@ -141,19 +153,16 @@
           '<span>From the Domain</span>' +
         '</a>' +
         '<nav class="site-nav"><ul>' +
-          '<li class="menu">' +
-            '<a href="' + root + 'logiciels/">' + t("Softwares", "Logiciels") + '</a>' +
-            '<ul class="submenu">' +
-              '<li><a href="' + root + 'logiciels/bloc/">' + t("Soon", "Bientôt") + '</a></li>' +
-            '</ul>' +
-          '</li>' +
-          '<li class="menu">' +
-            '<a href="' + root + 'jeux/">' + t("Games", "Jeux") + '</a>' +
-            '<ul class="submenu">' +
-              '<li><a href="' + root + 'jeux/gnome-garden/">' + t("Soon", "Bientôt") + '</a></li>' +
-            '</ul>' +
-          '</li>' +
-          '<li><a href="' + root + 'design/">Design</a></li>' +
+          MENUS.map(function (m) {
+            return '<li class="menu">' +
+              '<button type="button" class="menu-label">' + t(m.en, m.fr) + '</button>' +
+              '<ul class="submenu">' +
+                m.apps.map(function (app) {
+                  return '<li><a href="' + root + 'app/' + app.id + '/">' + t(app.en, app.fr) + '</a></li>';
+                }).join("") +
+              '</ul>' +
+            '</li>';
+          }).join("") +
         '</ul></nav>' +
       '</div>';
     document.body.insertBefore(header, document.body.firstChild);
