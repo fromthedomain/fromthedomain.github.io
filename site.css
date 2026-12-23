@@ -110,16 +110,14 @@ a { color: inherit; }
   align-items: flex-start;
   gap: 1.25rem;
   padding: 0.5rem clamp(1rem, calc((100vw - 625px) / 2), 3rem);
-  /* Always black, in light and dark mode alike. */
-  color-scheme: dark;
-  --fg: #fff;
-  --bg: #000;
-  --line: #333;
+  /* White in light mode, black in dark mode. The logo file follows the
+     system theme on its own. */
   color: var(--fg);
   background: var(--bg);
 }
-/* The logo file follows the system theme; in the black bar it is always white. */
-.site-header .logo { filter: brightness(0) invert(1); }
+@media (prefers-color-scheme: dark) {
+  .site-header { --bg: #000; }
+}
 .header-main {
   flex: 1;
   min-width: 0;

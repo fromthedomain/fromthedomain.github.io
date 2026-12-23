@@ -29,6 +29,23 @@
     html.setAttribute("data-section", !seg || seg === "index.html" ? "home" : seg);
   }
 
+  // Favicon: browsers read the dark-mode rule inside favicon.svg only when
+  // they load it, so the icon keeps its old colour after a theme change.
+  // Point the link at the same file again under a new URL to make them
+  // reload it; the SVG still picks its own colour.
+  var darkQuery = window.matchMedia && matchMedia("(prefers-color-scheme: dark)");
+  if (darkQuery) {
+    var reloadIcon = function () {
+      var link = document.querySelector('link[rel~="icon"][type="image/svg+xml"]');
+      if (!link) return;
+      var fresh = link.cloneNode();
+      fresh.href = link.href.replace(/\?.*$/, "") + (darkQuery.matches ? "?dark" : "?light");
+      link.parentNode.replaceChild(fresh, link);
+    };
+    if (darkQuery.addEventListener) darkQuery.addEventListener("change", reloadIcon);
+    else if (darkQuery.addListener) darkQuery.addListener(reloadIcon);
+  }
+
   function t(en, fr) {
     return '<span lang="en">' + en + '</span><span lang="fr">' + fr + '</span>';
   }
