@@ -61,12 +61,11 @@
     ] }
   ];
 
-  // Social links in the footer. The addresses are the networks' home pages
-  // for now: replace them with the accounts' own pages.
+  // Social links in the footer.
   var SOCIAL = [
-    { name: "YouTube", href: "https://www.youtube.com/",
+    { name: "YouTube", href: "https://www.youtube.com/channel/UCCoV98arAcClTVfBiab89xA",
       icon: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2.5 7.2c.2-1.6 1.4-2.7 3-2.8C7.6 4.2 9.8 4.1 12 4.1s4.4.1 6.5.3c1.6.1 2.8 1.2 3 2.8.2 1.6.3 3.2.3 4.8s-.1 3.2-.3 4.8c-.2 1.6-1.4 2.7-3 2.8-2.1.2-4.3.3-6.5.3s-4.4-.1-6.5-.3c-1.6-.1-2.8-1.2-3-2.8-.2-1.6-.3-3.2-.3-4.8s.1-3.2.3-4.8ZM10 8.8v6.4l5.5-3.2Z"/></svg>' },
-    { name: "Instagram", href: "https://www.instagram.com/",
+    { name: "Instagram", href: "https://www.instagram.com/fromthedomain/",
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>' }
   ];
 
