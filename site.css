@@ -28,7 +28,8 @@
 [data-section="logiciels"] { --hue: 235; }       /* softwares: blue */
 [data-section="jeux"] { --hue: 145; }            /* games: green */
 [data-section="design"] { --hue: 350; }          /* design: rose */
-[data-section="legal"] { --chroma: 0.15; }
+[data-section="legal"],
+[data-section="security"] { --chroma: 0.15; }
 
 :root {
   --tint: oklch(0.94 calc(0.04 * var(--chroma)) var(--hue));

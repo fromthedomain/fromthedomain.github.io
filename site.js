@@ -184,6 +184,7 @@
     footer.innerHTML =
       '<div class="footer-info">' +
         '<a href="' + root + 'legal/">' + t("Legal notice", "Mentions légales") + '</a>' +
+        '<a href="' + root + 'security/">' + t("Security", "Sécurité") + '</a>' +
         '<span>&copy; ' + new Date().getFullYear() + ' From the Domain</span>' +
       '</div>' +
       '<div class="social">' +
