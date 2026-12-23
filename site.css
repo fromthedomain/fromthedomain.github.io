@@ -4,9 +4,12 @@
   --bg: #fff;
   --muted: #666;
   --line: #ddd;
-  /* Side margins of the content and footer: 1rem on phones (in line with
-     the header), growing with the window up to 8rem from about 1280px. */
-  --page-x: clamp(1rem, calc(12.5vw - 2rem), 8rem);
+  /* Side margins. The header's go from 1rem to 3rem as the window widens
+     past 625px (see .site-header). The content and footer keep at least
+     the same, so they line up with the logo on narrow windows and never sit
+     left of it, and grow on up to 10rem from about 1300px. */
+  --header-x: clamp(1rem, calc((100vw - 625px) / 2), 3rem);
+  --page-x: max(var(--header-x), min(calc(22.5vw - 8.25rem), 10rem));
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -25,7 +28,7 @@
 [data-section="logiciels"] { --hue: 235; }       /* softwares: blue */
 [data-section="jeux"] { --hue: 145; }            /* games: green */
 [data-section="design"] { --hue: 350; }          /* design: rose */
-[data-section="mentions-legales"] { --chroma: 0.15; }
+[data-section="legal"] { --chroma: 0.15; }
 
 :root {
   --tint: oklch(0.94 calc(0.04 * var(--chroma)) var(--hue));
@@ -115,7 +118,7 @@ a { color: inherit; }
   display: flex;
   align-items: flex-start;
   gap: 1.25rem;
-  padding: 0.5rem clamp(1rem, calc((100vw - 625px) / 2), 3rem);
+  padding: 0.5rem var(--header-x);
   /* Stays at the top of the window while the page scrolls, above the
      content (and its open submenus above everything). */
   position: sticky;

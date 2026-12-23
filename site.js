@@ -18,7 +18,7 @@
   var titleFr = document.querySelector("title").getAttribute("data-fr");
   if (lang === "fr" && titleFr) document.title = titleFr;
 
-  // Section: the first folder of the page's path ("mentions-legales"…), or
+  // Section: the first folder of the page's path ("legal"…), or
   // "home". site.css picks the backdrop colour from it. A page can choose
   // its own by setting data-section on <html>, as app pages do.
   var html = document.documentElement;
@@ -183,7 +183,7 @@
     footer.className = "site-footer";
     footer.innerHTML =
       '<div class="footer-info">' +
-        '<a href="' + root + 'mentions-legales/">' + t("Legal notice", "Mentions légales") + '</a>' +
+        '<a href="' + root + 'legal/">' + t("Legal notice", "Mentions légales") + '</a>' +
         '<span>&copy; ' + new Date().getFullYear() + ' From the Domain</span>' +
       '</div>' +
       '<div class="social">' +
