@@ -6,10 +6,14 @@
   --line: #ddd;
   /* Side margins. The header's go from 1rem to 3rem as the window widens
      past 625px (see .site-header). The content and footer keep at least
-     the same, so they line up with the logo on narrow windows and never sit
-     left of it, and grow on up to 10rem from about 1300px. */
+     2.75rem (44px, enough to tap the gallery's next and previous slides
+     in it), and never less than the header, so they never sit left of
+     the logo; they grow with the window up to 20rem (reached at about 2000px
+     wide), and past that as much as needed for the content to stay at
+     most 1400px wide, so pictures never get bigger than that. */
   --header-x: clamp(1rem, calc((100vw - 625px) / 2), 3rem);
-  --page-x: max(var(--header-x), min(calc(22.5vw - 8.25rem), 10rem));
+  --page-x: max(2.75rem, var(--header-x), min(calc(22.5vw - 8.25rem), 20rem),
+    calc((100vw - 1400px) / 2));
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -53,6 +57,7 @@
   top: 0;
   left: 0;
   right: 0;
+  /* Height set by site.js, to end below the page's opening block. */
   height: 32rem;
   z-index: -1;
   overflow: hidden;
@@ -140,7 +145,7 @@ a { color: inherit; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 1.75rem;
+  column-gap: 1.25rem;
   row-gap: 0.25rem;
 }
 .brand {
@@ -154,10 +159,13 @@ a { color: inherit; }
   width: 40px;
   height: 40px;
   flex: none;
+  /* Nudged up inside the header, without changing its padding or height. */
+  position: relative;
+  top: -0.25rem;
 }
 
 /* Navigation */
-.site-nav > ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.site-nav > ul { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 /* Pull the menu left by its links' padding, so on its own line the first
    item lines up with the logo. */
 .site-nav { margin-left: -0.5rem; }
@@ -169,6 +177,8 @@ a { color: inherit; }
   text-decoration: none;
   opacity: 0.7;
 }
+/* Category titles at full strength: white in dark mode, black in light. */
+.site-nav .menu-label { opacity: 1; }
 .site-nav a:hover,
 .menu:hover > .menu-label,
 .menu:focus-within > .menu-label { opacity: 1; }
@@ -181,36 +191,197 @@ a { color: inherit; }
   cursor: pointer;
 }
 
-.menu { position: relative; }
-.menu-label::after {
-  content: "";
-  display: inline-block;
-  width: 0.3em;
-  height: 0.3em;
-  margin-left: 0.45em;
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-  transform: rotate(45deg);
-  vertical-align: 0.25em;
-}
+/* Menus open as on apple.com: pointing at a title (or clicking it) makes
+   the header grow downwards into a panel the width of the window, its
+   apps listed in a column, left aligned with the logo, each with its
+   icon. site.js marks the open menu .open. The panel unrolls in .32s and
+   rolls back up in .24s; going from one menu to another (.menu-switch)
+   swaps them at once. The page behind is veiled. */
 .submenu {
-  display: none;
   position: absolute;
   top: 100%;
   left: 0;
-  min-width: 10rem;
-  padding: 0.25rem 0;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  right: 0;
   z-index: 10;
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  color: var(--fg);
+  background: var(--bg);
+  transition: grid-template-rows 0.24s cubic-bezier(0.4, 0, 0.6, 1),
+    visibility 0s linear 0.24s;
 }
-.submenu a { white-space: nowrap; }
-.menu:hover .submenu,
-.menu:focus-within .submenu { display: block; }
+.menu.open .submenu {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.32s cubic-bezier(0.4, 0, 0.6, 1), visibility 0s;
+}
+.submenu-clip { min-height: 0; overflow: hidden; }
+.site-nav .submenu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem var(--header-x) 1.5rem;
+}
+.menu-switch .menu .submenu,
+.menu-switch .menu.open .submenu { transition: none; }
+.site-nav .submenu a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0;
+  white-space: nowrap;
+  /* Same text as the category titles above. */
+  opacity: 1;
+}
+.app-icon { width: 24px; height: 24px; border-radius: 5px; flex: none; }
+@media (prefers-reduced-motion: reduce) {
+  .submenu, .curtain { transition: none !important; }
+}
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  visibility: hidden;
+  opacity: 0;
+  background: rgba(232, 232, 237, 0.4);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  transition: opacity 0.32s cubic-bezier(0.4, 0, 0.6, 1) 80ms, visibility 0s 0.4s;
+}
+.menu-open .curtain {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.32s cubic-bezier(0.4, 0, 0.6, 1) 80ms, visibility 0s;
+}
+@media (prefers-color-scheme: dark) {
+  .curtain { background: rgba(0, 0, 0, 0.4); }
+}
 
 /* Content */
 main { flex: 1; padding: 1rem var(--page-x); }
+
+/* Home: message, then one section per category. Each section fills the
+   space between the page's margins, like its title (at most 1400px, see
+   --page-x). Up to 3 products: tiles, 2 per row with 12px gaps (1 per
+   row on a phone), the first one full width when their number is odd.
+   Each tile is the product's header capsule (920 × 430, Steam format),
+   uncropped. */
+/* The opening block of the home page, which the backdrop ends below: tall
+   enough to read as a hero, its message centred in it. 6rem below: room
+   for the backdrop's wavy edge (WAVE in site.js). */
+.intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 40rem;
+  min-height: clamp(14rem, 40vh, 26rem);
+  margin: 0 0 6rem;
+}
+.intro h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 0.5rem; }
+.intro p { font-size: 1.125rem; margin: 0; }
+.category { margin-bottom: 12px; }
+.category h2 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tiles .wide { grid-column: 1 / -1; }
+@media (max-width: 734px) {
+  .tiles { grid-template-columns: 1fr; }
+}
+.tiles a { display: block; }
+.tiles img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 920 / 430;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* TV gallery (more than 3 apps), as on apple.com. The gallery runs the
+   full width of the window, so the other slides spread out to its edges,
+   uncut by the page margins. The current slide sits in the page's
+   gutters: its left edge lines up with the section title, and it is as
+   wide as a tile section (the space between the margins). Slides are 13px apart; 800ms to slide, only when asked (no
+   autoplay). The pictures keep the capsule's 920 × 430 shape. site.js
+   sets each slide's offset from the current one, --o. */
+.tv {
+  /* Out to the edges of the window; cqw is then the window's width. */
+  margin: 0 calc(-1 * var(--page-x));
+  container-type: inline-size;
+  --tv-w: calc(100cqw - 2 * var(--page-x));
+  --tv-gap: 13px;
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.tv-track {
+  position: relative;
+  height: calc(var(--tv-w) * 430 / 920);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tv-item {
+  position: absolute;
+  top: 0;
+  left: var(--page-x);
+  width: var(--tv-w);
+  transform: translateX(calc(var(--o, 0) * (var(--tv-w) + var(--tv-gap))));
+  transition: transform 0.8s cubic-bezier(0.4, 0, 0.6, 1);
+}
+.tv-resizing .tv-item { transition: none; }
+.tv-item a { display: block; }
+.tv-item img { display: block; width: 100%; aspect-ratio: 920 / 430; object-fit: cover; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .tv-item { transition: none; }
+}
+/* Dots under the gallery: plain circles, one per slide, the current one
+   filled. */
+.tv-dots {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 0;
+  /* Centred under the current slide. */
+  width: var(--tv-w);
+  margin-left: var(--page-x);
+  padding: 0;
+  list-style: none;
+}
+.tv-dots button {
+  display: block;
+  box-sizing: content-box;
+  width: 8px;
+  height: 8px;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--muted) content-box;
+  opacity: 0.5;
+  cursor: pointer;
+}
+.tv-dots .current button { background-color: var(--fg); opacity: 1; }
+.product-capsule {
+  display: block;
+  width: 100%;
+  aspect-ratio: 920 / 430;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.product-capsule { max-width: 920px; margin-top: 1rem; }
 
 /* Footer */
 .site-footer {

@@ -49,15 +49,25 @@
   // Menu: each app has its own page at app/<id>/. To add one, create
   // app/<id>/index.html (with data-section="logiciels", "jeux" or "design"
   // on <html>, for its colours) and list it here.
+  // Each app folder also holds two pictures, in Steam's formats:
+  //   icon.svg     square, 184 × 184 (Steam community icon): submenu
+  //   capsule.svg  920 × 430 (Steam header capsule): home tiles, app page
+  // For other file names (capsule.jpg…), set icon: / capsule: on the entry.
   var MENUS = [
     { en: "Softwares", fr: "Logiciels", apps: [
       { id: "6223", en: "Soon", fr: "Bientôt" }
     ] },
     { en: "Games", fr: "Jeux", apps: [
-      { id: "2365", en: "Soon", fr: "Bientôt" }
+      { id: "2365", en: "Soon", fr: "Bientôt" },
+      { id: "3918", en: "Soon", fr: "Bientôt" },
+      { id: "1284", en: "Soon", fr: "Bientôt" },
+      { id: "8051", en: "Soon", fr: "Bientôt" },
+      { id: "9637", en: "Soon", fr: "Bientôt" }
     ] },
     { en: "Design", fr: "Design", apps: [
-      { id: "4817", en: "Soon", fr: "Bientôt" }
+      { id: "4817", en: "Soon", fr: "Bientôt" },
+      { id: "5170", en: "Soon", fr: "Bientôt" },
+      { id: "7402", en: "Soon", fr: "Bientôt" }
     ] }
   ];
 
@@ -72,6 +82,115 @@
   function t(en, fr) {
     return '<span lang="en">' + en + '</span><span lang="fr">' + fr + '</span>';
   }
+  function appUrl(app) { return root + "app/" + app.id + "/"; }
+  function appImg(app, kind) { return appUrl(app) + (app[kind] || kind + ".svg"); }
+
+  // Home page: one section per menu, in #catalog. Up to 3 apps: a grid of
+  // tiles (see .tiles in site.css), the first one full width when their
+  // number is odd. More than 3: a gallery like apple.com's TV gallery.
+  function catalog(el) {
+    el.innerHTML = MENUS.map(function (m) {
+      var n = m.apps.length;
+      function tile(app, i) {
+        return '<li' + (n <= 3 && i === 0 && n % 2 ? ' class="wide"' : n > 3 ? ' class="tv-item"' : '') + '>' +
+          // In the gallery, dragging swipes instead of dragging the picture.
+          '<a href="' + appUrl(app) + '"' + (n > 3 ? ' draggable="false"' : '') + '>' +
+            '<img src="' + appImg(app, "capsule") + '" alt="" loading="lazy"' + (n > 3 ? ' draggable="false"' : '') + '>' +
+            '<span class="sr-only">' + t(app.en, app.fr) + '</span>' +
+          '</a></li>';
+      }
+      return '<section class="category">' +
+        '<h2>' + t(m.en, m.fr) + '</h2>' +
+        (n <= 3
+          ? '<ul class="tiles">' + m.apps.map(tile).join("") + '</ul>'
+          : '<div class="tv">' +
+              '<ul class="tv-track">' + m.apps.map(tile).join("") + '</ul>' +
+              '<ul class="tv-dots">' +
+                  m.apps.map(function (app, i) {
+                    return '<li><button type="button" aria-label="' + (i + 1) + ' / ' + n + '"></button></li>';
+                  }).join("") +
+              '</ul>' +
+            '</div>') +
+      '</section>';
+    }).join("");
+    el.querySelectorAll(".tv").forEach(gallery);
+  }
+
+  // TV gallery: the current slide in the middle, the others on either side
+  // in a loop (each slide is moved by its offset from the current one, see
+  // .tv-item in site.css). It moves only when asked: dots, swipe, or a
+  // click on a slide at the side.
+  function gallery(tv) {
+    var items = tv.querySelectorAll(".tv-item");
+    var dots = tv.querySelectorAll(".tv-dots button");
+    var n = items.length, cur = 0, offsets = [];
+
+    function offset(i) {
+      var o = ((i - cur) % n + n) % n;
+      return o > n / 2 ? o - n : o;
+    }
+    function place(dir, steps) {
+      items.forEach(function (item, i) {
+        var o = offset(i), was = offsets[i];
+        // A slide that wraps round to the other end comes in from off
+        // screen on that side, instead of crossing the whole gallery.
+        if (was !== undefined && (o - was) * dir > 0) {
+          item.style.transition = "none";
+          item.style.setProperty("--o", o + dir * steps);
+          item.offsetWidth;
+          item.style.transition = "";
+        }
+        item.style.setProperty("--o", o);
+        offsets[i] = o;
+        var current = o === 0;
+        item.classList.toggle("current", current);
+        item.querySelector("a").tabIndex = current ? 0 : -1;
+      });
+      dots.forEach(function (d, i) {
+        d.parentNode.classList.toggle("current", i === cur);
+        d.setAttribute("aria-current", i === cur ? "true" : "false");
+      });
+    }
+    function go(target) {
+      var d = ((target - cur) % n + n) % n;
+      if (d > n / 2) d -= n;
+      if (!d) return;
+      cur = (target % n + n) % n;
+      place(d > 0 ? 1 : -1, Math.abs(d));
+    }
+    dots.forEach(function (d, i) { d.addEventListener("click", function () { go(i); }); });
+    // A click left or right of the current slide (on a neighbour, the gap
+    // or the margin) goes to the previous or next one.
+    tv.querySelector(".tv-track").addEventListener("click", function (e) {
+      var r = items[cur].getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right) {
+        e.preventDefault();
+        go(cur + (e.clientX < r.left ? -1 : 1));
+      }
+    });
+    // Swipe.
+    var x0 = null, swiped = false;
+    tv.addEventListener("pointerdown", function (e) { x0 = e.clientX; swiped = false; });
+    tv.addEventListener("pointerup", function (e) {
+      if (x0 === null) return;
+      var dx = e.clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 40) { swiped = true; go(cur + (dx < 0 ? 1 : -1)); }
+    });
+    tv.addEventListener("click", function (e) {
+      if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; }
+    }, true);
+    // While the window is being resized, slides jump to their new places
+    // instead of gliding there.
+    var resizeTimer = null;
+    window.addEventListener("resize", function () {
+      tv.classList.add("tv-resizing");
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { tv.classList.remove("tv-resizing"); }, 200);
+    });
+
+    place(1, 1);
+  }
 
   // ---------------------------------------------------------------------
   // Backdrop: a coloured area behind the top of the page, made of soft,
@@ -79,6 +198,7 @@
   // in site.css). Same recipe on every page: the section gives the colours,
   // the page path seeds the layout, so no two pages look exactly alike.
   var TAU = Math.PI * 2;
+  var WAVE = 96; // height of the wavy edge, in px
 
   // Small seeded random generator (mulberry32), seeded from the page path.
   function random(seed) {
@@ -130,21 +250,31 @@
     }
     el.innerHTML = markup + '<div class="grain"></div>';
 
-    // Wavy bottom edge: the colour fills down to the first wave, and a faint
-    // echo of it reaches down to a second one.
+    // Wavy bottom edge, in the band's last WAVE pixels: the colour fills
+    // down to the first wave, and a faint echo of it reaches down to a
+    // second one. Drawn in pixels, so it keeps its shape at any height.
     function wave(base, amp) {
-      var pts = [], k1 = 0.004 + r() * 0.003, k2 = 0.009 + r() * 0.006, p1 = r() * TAU, p2 = r() * TAU;
+      return { base: base, amp: amp, k1: 0.004 + r() * 0.003, k2: 0.009 + r() * 0.006, p1: r() * TAU, p2: r() * TAU };
+    }
+    function path(w, h) {
+      var pts = [];
       for (var x = -100; x <= 1300; x += 100) {
-        pts.push([x, base + amp * Math.sin(x * k1 + p1) + amp * 0.4 * Math.sin(x * k2 + p2)]);
+        pts.push([x, h + w.base + w.amp * Math.sin(x * w.k1 + w.p1) + w.amp * 0.4 * Math.sin(x * w.k2 + w.p2)]);
       }
       return curve(pts) + "V0H-100Z";
     }
-    var mask = "url(\"data:image/svg+xml," + encodeURIComponent(
-      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 500' preserveAspectRatio='none'>" +
-      "<path fill='#fff' fill-opacity='.4' d='" + wave(420, 30) + "'/>" +
-      "<path fill='#fff' d='" + wave(340, 45) + "'/></svg>") + "\")";
-    el.style.webkitMaskImage = mask;
-    el.style.maskImage = mask;
+    var echo = wave(-24, 12), edge = wave(-60, 22);
+
+    // Sets the band's height, in pixels, and redraws its edge.
+    return function (h) {
+      var mask = "url(\"data:image/svg+xml," + encodeURIComponent(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 " + h + "' preserveAspectRatio='none'>" +
+        "<path fill='#fff' fill-opacity='.4' d='" + path(echo, h) + "'/>" +
+        "<path fill='#fff' d='" + path(edge, h) + "'/></svg>") + "\")";
+      el.style.height = h + "px";
+      el.style.webkitMaskImage = mask;
+      el.style.maskImage = mask;
+    };
   }
   // ---------------------------------------------------------------------
 
@@ -152,7 +282,7 @@
     var bg = document.createElement("div");
     bg.className = "backdrop";
     bg.setAttribute("aria-hidden", "true");
-    backdrop(bg);
+    var sizeBackdrop = backdrop(bg);
     document.body.insertBefore(bg, document.body.firstChild);
 
     var header = document.createElement("header");
@@ -167,16 +297,23 @@
           MENUS.map(function (m) {
             return '<li class="menu">' +
               '<button type="button" class="menu-label">' + t(m.en, m.fr) + '</button>' +
-              '<ul class="submenu">' +
-                m.apps.map(function (app) {
-                  return '<li><a href="' + root + 'app/' + app.id + '/">' + t(app.en, app.fr) + '</a></li>';
+              '<div class="submenu"><div class="submenu-clip"><ul class="submenu-list">' +
+                m.apps.map(function (app, i) {
+                  return '<li><a href="' + appUrl(app) + '">' +
+                    '<img class="app-icon" src="' + appImg(app, "icon") + '" alt="">' +
+                    t(app.en, app.fr) + '</a></li>';
                 }).join("") +
-              '</ul>' +
+              '</ul></div></div>' +
             '</li>';
           }).join("") +
         '</ul></nav>' +
       '</div>';
     document.body.insertBefore(header, document.body.firstChild);
+
+    // Veil over the page while a menu is open (see .curtain in site.css).
+    var curtain = document.createElement("div");
+    curtain.className = "curtain";
+    header.parentNode.insertBefore(curtain, header.nextSibling);
 
     var footer = document.createElement("footer");
     footer.className = "site-footer";
@@ -193,6 +330,33 @@
       '</div>';
     document.body.appendChild(footer);
 
+    var cat = document.getElementById("catalog");
+    if (cat) catalog(cat);
+
+    // The band ends just below the page's opening block (the part of
+    // <main> holding its <h1>), its wavy edge in the space after it. It
+    // follows that block when the window is resized or pictures load.
+    var main = document.querySelector("main");
+    var h1 = main && main.querySelector("h1");
+    if (h1) {
+      var opening = h1;
+      while (opening.parentNode !== main) opening = opening.parentNode;
+      var fit = function () {
+        sizeBackdrop(Math.round(opening.getBoundingClientRect().bottom + window.scrollY + WAVE));
+      };
+      fit();
+      if (window.ResizeObserver) {
+        var watch = new ResizeObserver(fit);
+        watch.observe(header);
+        watch.observe(main);
+      } else {
+        window.addEventListener("resize", fit);
+        window.addEventListener("load", fit);
+      }
+    } else {
+      sizeBackdrop(512);
+    }
+
     // Opened from disk (file://), folder links need an explicit index.html.
     if (location.protocol === "file:") {
       document.querySelectorAll("a[href]").forEach(function (a) {
@@ -200,14 +364,53 @@
       });
     }
 
-    // A menu clicked open stays open through focus. Pointing at another
-    // menu takes that focus away, so the first one closes for good.
+    // Menus: one open at a time, marked .open (see .submenu in site.css).
+    // Pointing at a title or tapping it opens its menu; leaving it closes
+    // it 120ms later, so the pointer can cross the gap down to the panel.
+    // Going from one menu to another swaps them at once, without the
+    // closing and opening animations crossing each other.
+    var openMenu = null, closeTimer = null;
+    function openIt(menu) {
+      clearTimeout(closeTimer);
+      if (openMenu === menu) return;
+      header.classList.toggle("menu-switch", !!openMenu);
+      if (openMenu) setOpen(openMenu, false);
+      setOpen(menu, true);
+    }
+    function closeIt() {
+      clearTimeout(closeTimer);
+      if (!openMenu) return;
+      header.classList.remove("menu-switch");
+      setOpen(openMenu, false);
+    }
+    function setOpen(menu, on) {
+      menu.classList.toggle("open", on);
+      menu.querySelector(".menu-label").setAttribute("aria-expanded", on ? "true" : "false");
+      document.body.classList.toggle("menu-open", on);
+      openMenu = on ? menu : null;
+    }
     header.querySelectorAll(".menu").forEach(function (menu) {
-      menu.addEventListener("mouseenter", function () {
-        var active = document.activeElement;
-        var open = active && active.closest && active.closest(".menu");
-        if (open && open !== menu) active.blur();
+      menu.querySelector(".menu-label").setAttribute("aria-expanded", "false");
+      menu.addEventListener("mouseenter", function () { openIt(menu); });
+      menu.addEventListener("mouseleave", function () {
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(closeIt, 120);
       });
+      menu.querySelector(".menu-label").addEventListener("click", function () { openIt(menu); });
+      menu.addEventListener("focusin", function () { openIt(menu); });
+      menu.addEventListener("focusout", function (e) {
+        if (!menu.contains(e.relatedTarget) && openMenu === menu) closeIt();
+      });
+    });
+    document.addEventListener("click", function (e) {
+      if (openMenu && !openMenu.contains(e.target)) closeIt();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && openMenu) {
+        // Back to its title (which reopens it through focus), then close.
+        openMenu.querySelector(".menu-label").focus();
+        closeIt();
+      }
     });
 
     // Mark the current page in the menu (for screen readers).
