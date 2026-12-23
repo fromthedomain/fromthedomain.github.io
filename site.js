@@ -51,8 +51,10 @@
   // on <html>, for its colours) and list it here.
   // Each app folder also holds two pictures, in Steam's formats:
   //   icon.svg     square, 184 × 184 (Steam community icon): submenu
-  //   capsule.svg  920 × 430 (Steam header capsule): home tiles, app page
+  //   capsule.svg  920 × 430 (Steam header capsule): home tiles
   // For other file names (capsule.jpg…), set icon: / capsule: on the entry.
+  // Its page shows at least 3 screenshots, 1920 × 1080 (shot-1.svg…), in a
+  // gallery: list them in its <div class="tv shots">.
   var MENUS = [
     { en: "Softwares", fr: "Logiciels", apps: [
       { id: "6223", en: "Soon", fr: "Bientôt" }
@@ -93,9 +95,8 @@
       var n = m.apps.length;
       function tile(app, i) {
         return '<li' + (n <= 3 && i === 0 && n % 2 ? ' class="wide"' : n > 3 ? ' class="tv-item"' : '') + '>' +
-          // In the gallery, dragging swipes instead of dragging the picture.
-          '<a href="' + appUrl(app) + '"' + (n > 3 ? ' draggable="false"' : '') + '>' +
-            '<img src="' + appImg(app, "capsule") + '" alt="" loading="lazy"' + (n > 3 ? ' draggable="false"' : '') + '>' +
+          '<a href="' + appUrl(app) + '">' +
+            '<img src="' + appImg(app, "capsule") + '" alt="" loading="lazy">' +
             '<span class="sr-only">' + t(app.en, app.fr) + '</span>' +
           '</a></li>';
       }
@@ -103,27 +104,44 @@
         '<h2>' + t(m.en, m.fr) + '</h2>' +
         (n <= 3
           ? '<ul class="tiles">' + m.apps.map(tile).join("") + '</ul>'
-          : '<div class="tv">' +
-              '<ul class="tv-track">' + m.apps.map(tile).join("") + '</ul>' +
-              '<ul class="tv-dots">' +
-                  m.apps.map(function (app, i) {
-                    return '<li><button type="button" aria-label="' + (i + 1) + ' / ' + n + '"></button></li>';
-                  }).join("") +
-              '</ul>' +
-            '</div>') +
+          : '<div class="tv"><ul class="tv-track">' + m.apps.map(tile).join("") + '</ul></div>') +
       '</section>';
     }).join("");
-    el.querySelectorAll(".tv").forEach(gallery);
   }
 
   // TV gallery: the current slide in the middle, the others on either side
   // in a loop (each slide is moved by its offset from the current one, see
   // .tv-item in site.css). It moves only when asked: dots, swipe, or a
-  // click on a slide at the side.
+  // click on a slide at the side. Used for every <div class="tv"> holding
+  // a <ul class="tv-track"> of <li class="tv-item">; the dots are added
+  // here. Slides may be links (home) or plain pictures (app pages).
   function gallery(tv) {
-    var items = tv.querySelectorAll(".tv-item");
-    var dots = tv.querySelectorAll(".tv-dots button");
+    var track = tv.querySelector(".tv-track");
+    var real = track.children.length;
+    // With fewer than 5 slides, the ones on either side could not all be
+    // in place: hidden copies make up the loop, so the slide leaving one
+    // side never has to reappear at once on the other.
+    var copies = real ? Math.ceil(5 / real) - 1 : 0;
+    for (var c = 0; c < copies; c++) {
+      for (var k = 0; k < real; k++) {
+        var copy = track.children[k].cloneNode(true);
+        copy.setAttribute("aria-hidden", "true");
+        track.appendChild(copy);
+      }
+    }
+    var items = track.querySelectorAll(".tv-item");
     var n = items.length, cur = 0, offsets = [];
+
+    // Dragging swipes instead of dragging the picture or link.
+    tv.querySelectorAll("a, img").forEach(function (el) { el.draggable = false; });
+
+    var dotList = document.createElement("ul");
+    dotList.className = "tv-dots";
+    for (var i = 0; i < real; i++) {
+      dotList.innerHTML += '<li><button type="button" aria-label="' + (i + 1) + ' / ' + real + '"></button></li>';
+    }
+    tv.appendChild(dotList);
+    var dots = dotList.querySelectorAll("button");
 
     function offset(i) {
       var o = ((i - cur) % n + n) % n;
@@ -144,11 +162,13 @@
         offsets[i] = o;
         var current = o === 0;
         item.classList.toggle("current", current);
-        item.querySelector("a").tabIndex = current ? 0 : -1;
+        var a = item.querySelector("a");
+        if (a) a.tabIndex = current ? 0 : -1;
       });
       dots.forEach(function (d, i) {
-        d.parentNode.classList.toggle("current", i === cur);
-        d.setAttribute("aria-current", i === cur ? "true" : "false");
+        var on = i === cur % real;
+        d.parentNode.classList.toggle("current", on);
+        d.setAttribute("aria-current", on ? "true" : "false");
       });
     }
     function go(target) {
@@ -158,7 +178,13 @@
       cur = (target % n + n) % n;
       place(d > 0 ? 1 : -1, Math.abs(d));
     }
-    dots.forEach(function (d, i) { d.addEventListener("click", function () { go(i); }); });
+    // A dot goes to the nearest copy of its slide.
+    dots.forEach(function (dot, i) {
+      dot.addEventListener("click", function () {
+        var d = ((i - cur) % real + real) % real;
+        go(cur + (d > real / 2 ? d - real : d));
+      });
+    });
     // A click left or right of the current slide (on a neighbour, the gap
     // or the margin) goes to the previous or next one.
     tv.querySelector(".tv-track").addEventListener("click", function (e) {
@@ -332,6 +358,7 @@
 
     var cat = document.getElementById("catalog");
     if (cat) catalog(cat);
+    document.querySelectorAll("main .tv").forEach(gallery);
 
     // The band ends just below the page's opening block (the part of
     // <main> holding its <h1>), its wavy edge in the space after it. It

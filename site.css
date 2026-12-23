@@ -6,14 +6,19 @@
   --line: #ddd;
   /* Side margins. The header's go from 1rem to 3rem as the window widens
      past 625px (see .site-header). The content and footer keep at least
-     2.75rem (44px, enough to tap the gallery's next and previous slides
-     in it), and never less than the header, so they never sit left of
-     the logo; they grow with the window up to 20rem (reached at about 2000px
-     wide), and past that as much as needed for the content to stay at
-     most 1400px wide, so pictures never get bigger than that. */
+     --page-min: 2.75rem (44px, enough to tap the gallery's next and
+     previous slides in it), 2rem on a phone (734px wide or less), and
+     never less than the header, so they never sit left of the logo; they
+     grow with the window up to 20rem (reached at about 2000px wide), and
+     past that as much as needed for the content to stay at most 1400px
+     wide, so pictures never get bigger than that. */
   --header-x: clamp(1rem, calc((100vw - 625px) / 2), 3rem);
-  --page-x: max(2.75rem, var(--header-x), min(calc(22.5vw - 8.25rem), 20rem),
-    calc((100vw - 1400px) / 2));
+  --page-min: 2.75rem;
+  --page-x: max(var(--page-min), var(--header-x),
+    min(calc(22.5vw - 8.25rem), 20rem), calc((100vw - 1400px) / 2));
+}
+@media (max-width: 734px) {
+  :root { --page-min: 2rem; }
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -221,7 +226,7 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 0.75rem var(--header-x) 1.5rem;
+  padding: 0.5rem var(--header-x) 1rem;
 }
 .menu-switch .menu .submenu,
 .menu-switch .menu.open .submenu { transition: none; }
@@ -303,12 +308,15 @@ main { flex: 1; padding: 1rem var(--page-x); }
   border-radius: 4px;
 }
 
-/* TV gallery (more than 3 apps), as on apple.com. The gallery runs the
+/* TV gallery, as on apple.com: on the home page for more than 3 apps,
+   and on each app page for its screenshots (.shots). The gallery runs the
    full width of the window, so the other slides spread out to its edges,
    uncut by the page margins. The current slide sits in the page's
    gutters: its left edge lines up with the section title, and it is as
-   wide as a tile section (the space between the margins). Slides are 13px apart; 800ms to slide, only when asked (no
-   autoplay). The pictures keep the capsule's 920 × 430 shape. site.js
+   wide as a tile section (the space between the margins). Slides are
+   13px apart; 800ms to slide, only when asked (no autoplay). The
+   pictures keep their shape, --tv-ratio: the capsule's
+   920 × 430 on the home page, 16:9 for screenshots. site.js
    sets each slide's offset from the current one, --o. */
 .tv {
   /* Out to the edges of the window; cqw is then the window's width. */
@@ -316,13 +324,14 @@ main { flex: 1; padding: 1rem var(--page-x); }
   container-type: inline-size;
   --tv-w: calc(100cqw - 2 * var(--page-x));
   --tv-gap: 13px;
+  --tv-ratio: 920 / 430;
   position: relative;
   overflow: hidden;
   touch-action: pan-y;
 }
 .tv-track {
   position: relative;
-  height: calc(var(--tv-w) * 430 / 920);
+  height: calc(var(--tv-w) / (var(--tv-ratio)));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -337,7 +346,9 @@ main { flex: 1; padding: 1rem var(--page-x); }
 }
 .tv-resizing .tv-item { transition: none; }
 .tv-item a { display: block; }
-.tv-item img { display: block; width: 100%; aspect-ratio: 920 / 430; object-fit: cover; border-radius: 4px; }
+.tv-item img { display: block; width: 100%; aspect-ratio: var(--tv-ratio); object-fit: cover; border-radius: 4px; }
+/* App page: its screenshots at the top, 1920 × 1080. */
+.shots { --tv-ratio: 16 / 9; margin-top: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   .tv-item { transition: none; }
 }
@@ -366,13 +377,6 @@ main { flex: 1; padding: 1rem var(--page-x); }
   cursor: pointer;
 }
 .tv-dots .current button { background-color: var(--fg); opacity: 1; }
-.product-capsule {
-  display: block;
-  width: 100%;
-  aspect-ratio: 920 / 430;
-  object-fit: cover;
-  border-radius: 6px;
-}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -381,7 +385,6 @@ main { flex: 1; padding: 1rem var(--page-x); }
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.product-capsule { max-width: 920px; margin-top: 1rem; }
 
 /* Footer */
 .site-footer {
