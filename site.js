@@ -200,6 +200,16 @@
       });
     }
 
+    // A menu clicked open stays open through focus. Pointing at another
+    // menu takes that focus away, so the first one closes for good.
+    header.querySelectorAll(".menu").forEach(function (menu) {
+      menu.addEventListener("mouseenter", function () {
+        var active = document.activeElement;
+        var open = active && active.closest && active.closest(".menu");
+        if (open && open !== menu) active.blur();
+      });
+    });
+
     // Mark the current page in the menu (for screen readers).
     header.querySelectorAll("nav a").forEach(function (a) {
       if (a.href === location.href) a.setAttribute("aria-current", "page");
