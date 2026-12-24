@@ -51,7 +51,7 @@
   // on <html>, for its colours) and list it here.
   // Each app folder also holds two pictures, in Steam's formats:
   //   icon.svg     square, 184 × 184 (Steam community icon): submenu
-  //   capsule.svg  920 × 430 (Steam header capsule): home tiles
+  //   capsule.svg  1920 × 1080 (16:9): home tiles
   // For other file names (capsule.jpg…), set icon: / capsule: on the entry.
   // Its page shows at least 3 screenshots, 1920 × 1080 (shot-1.svg…), in a
   // gallery: list them in its <div class="tv shots">.

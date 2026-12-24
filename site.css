@@ -33,7 +33,7 @@
    ending on a wavy edge into the page background (built by site.js).
    Each section has its own hue: --hue is an OKLCH hue angle, --chroma
    scales colourfulness (0 = grey). */
-:root { --hue: 70; --chroma: 1; }                /* home: warm sand */
+:root { --hue: 70; --chroma: 1; }                /* default (home has its own, below) */
 [data-section="logiciels"] { --hue: 235; }       /* softwares: blue */
 [data-section="jeux"] { --hue: 145; }            /* games: green */
 [data-section="design"] { --hue: 350; }          /* design: rose */
@@ -55,6 +55,24 @@
     --cloud-2: oklch(0.36 calc(0.12 * var(--chroma)) calc(var(--hue) + 45));
     --cloud-3: oklch(0.33 calc(0.13 * var(--chroma)) calc(var(--hue) - 40));
     --cloud-4: oklch(0.55 calc(0.08 * var(--chroma)) calc(var(--hue) + 90));
+  }
+}
+/* Home: grass and dirt instead of one hue. c1 and c3 each make two of the
+   seven clouds, c2 and c4 the rest: mostly grass, with patches of earth. */
+[data-section="home"] {
+  --tint: oklch(0.94 0.04 130);     /* pale meadow */
+  --cloud-1: oklch(0.80 0.14 140);  /* grass */
+  --cloud-2: oklch(0.66 0.07 112);  /* mossy earth */
+  --cloud-3: oklch(0.86 0.13 128);  /* young grass */
+  --cloud-4: oklch(0.93 0.04 125);  /* pale sage */
+}
+@media (prefers-color-scheme: dark) {
+  [data-section="home"] {
+    --tint: oklch(0.21 0.03 135);
+    --cloud-1: oklch(0.42 0.12 145);
+    --cloud-2: oklch(0.31 0.05 108);
+    --cloud-3: oklch(0.38 0.11 130);
+    --cloud-4: oklch(0.46 0.06 122);
   }
 }
 .backdrop {
@@ -270,8 +288,7 @@ main { flex: 1; padding: 1rem var(--page-x); }
    space between the page's margins, like its title (at most 1400px, see
    --page-x). Up to 3 products: tiles, 2 per row with 12px gaps (1 per
    row on a phone), the first one full width when their number is odd.
-   Each tile is the product's header capsule (920 × 430, Steam format),
-   uncropped. */
+   Each tile is the product's capsule (1920 × 1080, 16:9), uncropped. */
 /* The opening block of the home page, which the backdrop ends below: tall
    enough to read as a hero, its message centred in it. 6rem below: room
    for the backdrop's wavy edge (WAVE in site.js). */
@@ -296,6 +313,8 @@ main { flex: 1; padding: 1rem var(--page-x); }
   list-style: none;
 }
 .tiles .wide { grid-column: 1 / -1; }
+/* At most 70vh tall, like a gallery slide (--tv-h): narrower past that. */
+.tiles .wide a { width: min(100%, 70vh * 16 / 9); }
 @media (max-width: 734px) {
   .tiles { grid-template-columns: 1fr; }
 }
@@ -303,7 +322,7 @@ main { flex: 1; padding: 1rem var(--page-x); }
 .tiles img {
   display: block;
   width: 100%;
-  aspect-ratio: 920 / 430;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: 4px;
 }
@@ -315,16 +334,19 @@ main { flex: 1; padding: 1rem var(--page-x); }
    gutters: its left edge lines up with the section title, and it is as
    wide as a tile section (the space between the margins). Slides are
    13px apart; 800ms to slide, only when asked (no autoplay). The
-   pictures keep their shape, --tv-ratio: the capsule's
-   920 × 430 on the home page, 16:9 for screenshots. site.js
-   sets each slide's offset from the current one, --o. */
+   pictures keep their shape, --tv-ratio: 16:9, capsules on the home page
+   as screenshots. A slide is at most 70vh tall (--tv-h), so the gallery
+   never fills the window: past that it gets narrower, still lined up
+   with the title, and more of the next slide shows. site.js sets each
+   slide's offset from the current one, --o. */
 .tv {
   /* Out to the edges of the window; cqw is then the window's width. */
   margin: 0 calc(-1 * var(--page-x));
   container-type: inline-size;
-  --tv-w: calc(100cqw - 2 * var(--page-x));
+  --tv-ratio: 16 / 9;
+  --tv-h: 70vh;
+  --tv-w: min(100cqw - 2 * var(--page-x), var(--tv-h) * var(--tv-ratio));
   --tv-gap: 13px;
-  --tv-ratio: 920 / 430;
   position: relative;
   overflow: hidden;
   touch-action: pan-y;
@@ -348,7 +370,7 @@ main { flex: 1; padding: 1rem var(--page-x); }
 .tv-item a { display: block; }
 .tv-item img { display: block; width: 100%; aspect-ratio: var(--tv-ratio); object-fit: cover; border-radius: 4px; }
 /* App page: its screenshots at the top, 1920 × 1080. */
-.shots { --tv-ratio: 16 / 9; margin-top: 1rem; }
+.shots { margin-top: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   .tv-item { transition: none; }
 }
