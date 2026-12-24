@@ -194,15 +194,110 @@
         go(cur + (e.clientX < r.left ? -1 : 1));
       }
     });
-    // Swipe.
-    var x0 = null, swiped = false;
-    tv.addEventListener("pointerdown", function (e) { x0 = e.clientX; swiped = false; });
-    tv.addEventListener("pointerup", function (e) {
-      if (x0 === null) return;
-      var dx = e.clientX - x0;
-      x0 = null;
-      if (Math.abs(dx) > 40) { swiped = true; go(cur + (dx < 0 ? 1 : -1)); }
+    // Swipe, like a native paging scroll view: the slides stick to the
+    // finger (or mouse) while it is down. When it lets go they carry on
+    // at the finger's speed and slow down into place, on the next or
+    // previous slide after a flick that way, or else on whichever is
+    // more than half in view. Touching them while they glide stops them
+    // under the finger. A vertical move scrolls the page instead
+    // (touch-action: pan-y), which cancels the swipe.
+    var drag = null, swiped = false, glideTimer = null;
+    function setDx(dx) { tv.style.setProperty("--dx", dx + "px"); }
+    // From one slide's place to the next: a slide and a gap.
+    function step() {
+      var gap = parseFloat(getComputedStyle(tv).getPropertyValue("--tv-gap")) || 0;
+      return items[cur].offsetWidth + gap;
+    }
+    // How far the current slide still is from its place, mid-glide.
+    function residual() {
+      var m = getComputedStyle(items[cur]).transform;
+      if (!m || m === "none") return 0;
+      return window.DOMMatrix ? new DOMMatrix(m).m41 : parseFloat(m.split(",")[4]) || 0;
+    }
+    function grab(e, r) {
+      drag.on = true;
+      drag.step = step();
+      drag.x0 = e.clientX - r;
+      clearTimeout(glideTimer);
+      tv.classList.add("tv-drag");
+      setDx(r);
+      try { tv.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    // Finger speed in px/ms over its last 100ms.
+    function sample(e) {
+      var s = drag.samples;
+      s.push({ x: e.clientX, t: e.timeStamp });
+      while (s.length > 2 && e.timeStamp - s[0].t > 100) s.shift();
+    }
+    function speed(now) {
+      var s = drag.samples, a = s[0], b = s[s.length - 1];
+      if (s.length < 2 || now - b.t > 100 || b.t <= a.t) return 0;
+      return (b.x - a.x) / (b.t - a.t);
+    }
+    tv.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      drag = { id: e.pointerId, x0: e.clientX, on: false, step: 0, samples: [] };
+      swiped = false;
+      sample(e);
+      var r = residual();
+      if (Math.abs(r) > 1) grab(e, r);
     });
+    tv.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.on) {
+        // Only past a few pixels, so that a plain tap still clicks the
+        // link under it.
+        if (Math.abs(e.clientX - drag.x0) < 8) return;
+        grab(e, 0);
+      }
+      sample(e);
+      // At most one slide either way.
+      setDx(Math.max(-drag.step, Math.min(drag.step, e.clientX - drag.x0)));
+    });
+    function end(e, cancelled) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag;
+      if (!d.on) { drag = null; return; }
+      swiped = true;
+      sample(e);
+      var v = cancelled ? 0 : speed(e.timeStamp);
+      drag = null;
+      var dx = Math.max(-d.step, Math.min(d.step, e.clientX - d.x0));
+      // Where the slides are, in slides past the current one, and which
+      // one they settle on.
+      var p = -dx / d.step, k;
+      if (v < -0.3) k = Math.floor(p) + 1;
+      else if (v > 0.3) k = Math.ceil(p) - 1;
+      else k = Math.round(p);
+      k = Math.max(-1, Math.min(1, k));
+      // Still without gliding, make that one current and measure the
+      // drag from its place instead: nothing moves.
+      var to = dx + k * d.step;
+      if (k) go(cur + k);
+      setDx(to);
+      tv.offsetWidth;
+      // Then glide back to 0 from there, starting at the finger's speed
+      // and slowing down to rest: an ease-out curve whose starting slope
+      // matches it (slope y1 / x1 = speed × duration / distance).
+      var dist = Math.abs(to), toward = to > 0 ? -v : v;
+      var ms = 350, ease = "cubic-bezier(0.25, 0.8, 0.25, 1)";
+      if (dist > 1 && toward > 0.05) {
+        ms = Math.max(180, Math.min(450, 2.5 * dist / toward));
+        ease = "cubic-bezier(0.3, " + Math.min(1, 0.3 * toward * ms / dist).toFixed(3) + ", 0.4, 1)";
+      }
+      tv.style.setProperty("--tv-dur", ms + "ms");
+      tv.style.setProperty("--tv-ease", ease);
+      tv.classList.remove("tv-drag");
+      setDx(0);
+      // Dots and clicks glide at their own pace again afterwards.
+      clearTimeout(glideTimer);
+      glideTimer = setTimeout(function () {
+        tv.style.removeProperty("--tv-dur");
+        tv.style.removeProperty("--tv-ease");
+      }, ms + 50);
+    }
+    tv.addEventListener("pointerup", function (e) { end(e, false); });
+    tv.addEventListener("pointercancel", function (e) { end(e, true); });
     tv.addEventListener("click", function (e) {
       if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; }
     }, true);

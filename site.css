@@ -329,7 +329,8 @@ main { flex: 1; padding: 1rem var(--page-x); }
    as screenshots. A slide is at most 70vh tall (--tv-h), so the gallery
    never fills the window: past that it gets narrower, still lined up
    with the title, and more of the next slide shows. site.js sets each
-   slide's offset from the current one, --o. */
+   slide's offset from the current one, --o, and on .tv how far a swipe
+   has dragged the slides, --dx. */
 .tv {
   /* Out to the edges of the window; cqw is then the window's width. */
   margin: 0 calc(-1 * var(--page-x));
@@ -354,10 +355,15 @@ main { flex: 1; padding: 1rem var(--page-x); }
   top: 0;
   left: var(--page-x);
   width: var(--tv-w);
-  transform: translateX(calc(var(--o, 0) * (var(--tv-w) + var(--tv-gap))));
-  transition: transform 0.8s cubic-bezier(0.4, 0, 0.6, 1);
+  transform: translateX(calc(var(--o, 0) * (var(--tv-w) + var(--tv-gap)) + var(--dx, 0px)));
+  /* After a swipe, site.js sets its own pace (--tv-dur, --tv-ease) to
+     carry on at the finger's speed. */
+  transition: transform var(--tv-dur, 0.8s) var(--tv-ease, cubic-bezier(0.4, 0, 0.6, 1));
 }
 .tv-still .tv-item { transition: none; }
+/* While a swipe drags the slides along (--dx, set by site.js). */
+.tv-drag { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.tv-drag .tv-item { transition: none; }
 .tv-item a { display: block; }
 .tv-item img { display: block; width: 100%; aspect-ratio: var(--tv-ratio); object-fit: cover; border-radius: 4px; }
 /* App page: its screenshots at the top, 1920 × 1080. */
