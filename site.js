@@ -87,14 +87,14 @@
   function appUrl(app) { return root + "app/" + app.id + "/"; }
   function appImg(app, kind) { return appUrl(app) + (app[kind] || kind + ".svg"); }
 
-  // Home page: one section per menu, in #catalog. Up to 3 apps: a grid of
-  // tiles (see .tiles in site.css), the first one full width when their
-  // number is odd. More than 3: a gallery like apple.com's TV gallery.
+  // Home page: one section per menu, in #catalog. One app: a single tile
+  // (see .tiles in site.css). Two or more: a gallery like apple.com's TV
+  // gallery.
   function catalog(el) {
     el.innerHTML = MENUS.map(function (m) {
       var n = m.apps.length;
-      function tile(app, i) {
-        return '<li' + (n <= 3 && i === 0 && n % 2 ? ' class="wide"' : n > 3 ? ' class="tv-item"' : '') + '>' +
+      function tile(app) {
+        return '<li' + (n > 1 ? ' class="tv-item"' : '') + '>' +
           '<a href="' + appUrl(app) + '">' +
             '<img src="' + appImg(app, "capsule") + '" alt="" loading="lazy">' +
             '<span class="sr-only">' + t(app.en, app.fr) + '</span>' +
@@ -102,7 +102,7 @@
       }
       return '<section class="category">' +
         '<h2>' + t(m.en, m.fr) + '</h2>' +
-        (n <= 3
+        (n === 1
           ? '<ul class="tiles">' + m.apps.map(tile).join("") + '</ul>'
           : '<div class="tv"><ul class="tv-track">' + m.apps.map(tile).join("") + '</ul></div>') +
       '</section>';
@@ -206,16 +206,25 @@
     tv.addEventListener("click", function (e) {
       if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; }
     }, true);
-    // While the window is being resized, slides jump to their new places
-    // instead of gliding there.
-    var resizeTimer = null;
-    window.addEventListener("resize", function () {
-      tv.classList.add("tv-resizing");
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { tv.classList.remove("tv-resizing"); }, 200);
-    });
+    // Slides glide only when the gallery is moved. When it changes size
+    // (window resized, scrollbar appearing as the page loads), they jump
+    // to their new places instead.
+    var stillTimer = null;
+    function still() {
+      tv.classList.add("tv-still");
+      clearTimeout(stillTimer);
+      stillTimer = setTimeout(function () { tv.classList.remove("tv-still"); }, 200);
+    }
+    if (window.ResizeObserver) new ResizeObserver(still).observe(tv);
+    else window.addEventListener("resize", still);
 
+    // First placement, without gliding: slides written in the page (app
+    // screenshots) may already have been laid out on top of each other,
+    // before their offsets were set.
+    tv.classList.add("tv-still");
     place(1, 1);
+    tv.offsetWidth;
+    tv.classList.remove("tv-still");
   }
 
   // ---------------------------------------------------------------------

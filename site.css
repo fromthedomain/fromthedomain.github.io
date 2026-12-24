@@ -286,9 +286,8 @@ main { flex: 1; padding: 1rem var(--page-x); }
 
 /* Home: message, then one section per category. Each section fills the
    space between the page's margins, like its title (at most 1400px, see
-   --page-x). Up to 3 products: tiles, 2 per row with 12px gaps (1 per
-   row on a phone), the first one full width when their number is odd.
-   Each tile is the product's capsule (1920 × 1080, 16:9), uncropped. */
+   --page-x). One product: a single tile, the product's capsule
+   (1920 × 1080, 16:9), uncropped. Two or more: a TV gallery (.tv). */
 /* The opening block of the home page, which the backdrop ends below: tall
    enough to read as a hero, its message centred in it. 6rem below: room
    for the backdrop's wavy edge (WAVE in site.js). */
@@ -297,7 +296,7 @@ main { flex: 1; padding: 1rem var(--page-x); }
   flex-direction: column;
   justify-content: center;
   max-width: 40rem;
-  min-height: clamp(14rem, 40vh, 26rem);
+  min-height: clamp(11rem, 30vh, 20rem);
   margin: 0 0 6rem;
 }
 .intro h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 0.5rem; }
@@ -305,20 +304,12 @@ main { flex: 1; padding: 1rem var(--page-x); }
 .category { margin-bottom: 12px; }
 .category h2 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
 .tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.tiles .wide { grid-column: 1 / -1; }
 /* At most 70vh tall, like a gallery slide (--tv-h): narrower past that. */
-.tiles .wide a { width: min(100%, 70vh * 16 / 9); }
-@media (max-width: 734px) {
-  .tiles { grid-template-columns: 1fr; }
-}
-.tiles a { display: block; }
+.tiles a { display: block; width: min(100%, 70vh * 16 / 9); }
 .tiles img {
   display: block;
   width: 100%;
@@ -327,7 +318,7 @@ main { flex: 1; padding: 1rem var(--page-x); }
   border-radius: 4px;
 }
 
-/* TV gallery, as on apple.com: on the home page for more than 3 apps,
+/* TV gallery, as on apple.com: on the home page for 2 apps or more,
    and on each app page for its screenshots (.shots). The gallery runs the
    full width of the window, so the other slides spread out to its edges,
    uncut by the page margins. The current slide sits in the page's
@@ -366,7 +357,7 @@ main { flex: 1; padding: 1rem var(--page-x); }
   transform: translateX(calc(var(--o, 0) * (var(--tv-w) + var(--tv-gap))));
   transition: transform 0.8s cubic-bezier(0.4, 0, 0.6, 1);
 }
-.tv-resizing .tv-item { transition: none; }
+.tv-still .tv-item { transition: none; }
 .tv-item a { display: block; }
 .tv-item img { display: block; width: 100%; aspect-ratio: var(--tv-ratio); object-fit: cover; border-radius: 4px; }
 /* App page: its screenshots at the top, 1920 × 1080. */
